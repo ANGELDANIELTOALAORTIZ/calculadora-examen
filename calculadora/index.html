@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Calculadora Local</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <style>
+    body { background-color: #1a1a1e; color: #fff; font-family: sans-serif; display: flex; justify-content: center; padding-top: 50px; }
+    .calc-box { background: #23232a; padding: 25px; border-radius: 12px; width: 350px; border: 1px solid #35495e; box-shadow: 0 8px 16px rgba(0,0,0,0.2); }
+    h2 { color: #42b883; margin-top: 0; text-align: center; }
+    .campo { margin-bottom: 15px; }
+    label { display: block; font-size: 12px; color: #9ca3af; margin-bottom: 5px; }
+    input, select { width: 100%; padding: 10px; background: #2d2d34; border: 1px solid #4f5b66; color: #fff; border-radius: 6px; box-sizing: border-box; }
+    input:focus, select:focus { border-color: #42b883; outline: none; }
+    button { width: 100%; background: #42b883; color: #1e1e24; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+    button:hover { background: #3aa876; }
+    .res-box { margin-top: 20px; padding: 15px; border-radius: 6px; font-size: 14px; }
+    .exito { background: rgba(66, 184, 131, 0.1); border: 1px solid #42b883; color: #42b883; }
+    .error { background: rgba(239, 68, 68, 0.1); border: 1px solid #ef4444; color: #ef4444; }
+    pre { background: #0f0f13; padding: 8px; border-radius: 4px; color: #ffb86c; font-size: 11px; overflow-x: auto; margin-top: 5px; }
+  </style>
+</head>
+<body>
+
+  <div id="app" class="calc-box">
+    <h2> Calculadora</h2>
+    
+    <div class="campo">
+      <label>Operador 1</label>
+      <input v-model="op1" type="text" placeholder="Ej: 20">
+    </div>
+
+    <div class="campo">
+      <label>Operación</label>
+      <select v-model="operacion">
+        <option value="suma">➕ Suma</option>
+        <option value="resta">➖ Resta</option>
+        <option value="multiplicacion">✖️ Multiplicación</option>
+        <option value="division">➗ División</option>
+      </select>
+    </div>
+
+    <div class="campo">
+      <label>Operador 2</label>
+      <input v-model="op2" type="text" placeholder="Ej: 4">
+    </div>
+
+    <button @click="enviarPeticion">Enviar POST</button>
+
+    <div v-if="respuesta" class="res-box" :class="respuesta.ok ? 'exito' : 'error'">
+      <strong>{{ respuesta.ok ? '✅ Operación correcta:' : '❌ Error:' }}</strong>
+      <p style="margin: 5px 0;">{{ respuesta.ok ? 'Resultado: ' + respuesta.resultado : respuesta.error }}</p>
+      
+      <label style="color: #9ca3af; display:block; margin-top: 10px;">Respuesta JSON:</label>
+      <pre>{{ respuesta }}</pre>
+    </div>
+  </div>
+
+  <script>
+    const { createApp, ref } = Vue
+
+    createApp({
+      setup() {
+        const op1 = ref('')
+        const op2 = ref('')
+        const operacion = ref('suma')
+        const respuesta = ref(null)
+
+        async function enviarPeticion() {
+          respuesta.value = null
+          try {
+            // URL Local de Laragon
+            const res = await fetch('http://localhost/calculadora/api.php', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                op1: op1.value,
+                op2: op2.value,
+                operacion: operacion.value // Cambia a 'invalida' solo para tomar tu captura de error y luego regresas esta variable
+              })
+            })
+            respuesta.value = await res.json()
+          } catch (err) {
+            respuesta.value = { ok: false, error: 'No se pudo conectar con api.php. Asegúrate de usar http://localhost/' }
+          }
+        }
+
+        return { op1, op2, operacion, respuesta, enviarPeticion }
+      }
+    }).mount('#app')
+  </script>
+</body>
+</html>
